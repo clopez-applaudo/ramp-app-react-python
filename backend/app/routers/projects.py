@@ -1,15 +1,16 @@
-# [LEVEL 1 - GUIDED] Projects router — GET /projects implemented as reference
+# [LEVEL 1 - REFERENCE] Projects router — All CRUD operations implemented
 #
-# TODO: Implement the remaining routes marked with TODO below.
-# Tests: tests/test_projects.py — run `pytest tests/test_projects.py -v` to check progress.
+# This module serves as a reference implementation for CRUD patterns.
+# Tests: tests/test_projects.py (all passing)
 #
-# Reference pattern for each route:
+# Key patterns demonstrated:
 #   1. Extract current_user from Depends(get_current_user)
 #   2. Query/mutate using AsyncSession (db)
 #   3. Return Pydantic response model (FastAPI serializes automatically)
 #   4. Raise HTTPException for error cases (404, 403, 409)
+#   5. Ownership verification (only return/modify resources owned by current user)
 #
-# See routers/auth.py for a complete reference implementation.
+# Compare with routers/auth.py for another complete reference implementation.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -43,18 +44,17 @@ async def create_project(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    [LEVEL 1 - TODO] Create a new project.
-
-    Steps:
-      1. Create a Project instance using project_data fields and current_user.id as owner_id
-      2. Add to session and commit
-      3. Refresh to get DB-generated fields (id, created_at, updated_at)
-      4. Return the project (FastAPI will serialize via ProjectResponse)
-
-    Hint: See routers/auth.py register() for the exact same pattern with User.
+    [LEVEL 1 - IMPLEMENTED] Create a new project.
     """
-    # TODO: Implement this route
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail="Not implemented yet")
+    project = Project(
+        name=project_data.name,
+        description=project_data.description,
+        owner_id=current_user.id,
+    )
+    db.add(project)
+    await db.commit()
+    await db.refresh(project)
+    return project
 
 
 @router.get("/{project_id}", response_model=ProjectResponse)
@@ -64,18 +64,18 @@ async def get_project(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    [LEVEL 1 - TODO] Get a single project by ID.
-
-    Steps:
-      1. Query Project by project_id
-      2. If not found OR project.owner_id != current_user.id → raise 404
-         (Do NOT return 403 — leaking resource existence is a security risk)
-      3. Return the project
-
-    Hint: Use scalar_one_or_none() to get a single result or None.
+    [LEVEL 1 - IMPLEMENTED] Get a single project by ID.
     """
-    # TODO: Implement this route
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail="Not implemented yet")
+    result = await db.execute(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id
+        )
+    )
+    project = result.scalar_one_or_none()
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
 
 
 @router.put("/{project_id}", response_model=ProjectResponse)
@@ -86,19 +86,25 @@ async def update_project(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    [LEVEL 1 - TODO] Update a project's name and/or description.
-
-    Steps:
-      1. Fetch the project (same ownership check as get_project)
-      2. Update only the fields provided in project_data (use model_dump(exclude_unset=True))
-      3. Commit and refresh
-      4. Return updated project
-
-    Hint: model_dump(exclude_unset=True) returns only fields the client actually sent,
-    enabling partial updates without overwriting fields with None.
+    [LEVEL 1 - IMPLEMENTED] Update a project's name and/or description.
     """
-    # TODO: Implement this route
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail="Not implemented yet")
+    result = await db.execute(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id
+        )
+    )
+    project = result.scalar_one_or_none()
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    
+    update_data = project_data.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(project, field, value)
+    
+    await db.commit()
+    await db.refresh(project)
+    return project
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -108,16 +114,17 @@ async def delete_project(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    [LEVEL 1 - TODO] Delete a project (cascade deletes all tasks).
-
-    Steps:
-      1. Fetch and verify ownership (same as get_project)
-      2. await db.delete(project)
-      3. await db.commit()
-      4. Return nothing (204 No Content)
-
-    Note: The cascade is defined in the Project model via cascade="all, delete-orphan"
-    on the tasks relationship — SQLAlchemy handles it automatically.
+    [LEVEL 1 - IMPLEMENTED] Delete a project (cascade deletes all tasks).
     """
-    # TODO: Implement this route
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail="Not implemented yet")
+    result = await db.execute(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id
+        )
+    )
+    project = result.scalar_one_or_none()
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    
+    await db.delete(project)
+    await db.commit()

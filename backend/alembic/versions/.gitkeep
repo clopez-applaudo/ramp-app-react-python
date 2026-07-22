@@ -1,0 +1,2 @@
+# This directory stores Alembic migration version files
+# .gitkeep ensures the directory is tracked by Git even when empty

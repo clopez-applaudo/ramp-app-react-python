@@ -170,7 +170,7 @@ npm run test
 | Suite | Expected | Notes |
 |---|---|---|
 | `test_auth.py` | ✅ All PASS | Level 0 — reference implementation |
-| `test_projects.py` | ⚠️ 2/10 PASS | Level 1 — GET implemented; POST/PUT/DELETE are exercises |
+| `test_projects.py` | ✅ **All PASS** | **Level 1 — All endpoints implemented as reference** |
 | `test_tasks.py` | ❌ All FAIL | Level 2 — tests written, implementation is your exercise |
 | `test_tags.py` | ➖ No tests | Level 3 — write tests first, then implement |
 | `LoginForm.test.tsx` | ✅ All PASS | Level 0 — reference |

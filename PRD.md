@@ -593,7 +593,7 @@ ramp-app/
 
 ---
 
-## 11. Priority Exercises (Low-Score Areas)
+## 11. Priority Exercises
 
 These exercises specifically address the patterns identified as hardest for Vue3/PHP → React/Python transitions. Complete these in order.
 
