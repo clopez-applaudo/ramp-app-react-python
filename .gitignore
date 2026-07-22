@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+dist/
+*.db
+*.db-shm
+*.db-wal
+.env
+!.env.example
+
+# Alembic
+backend/alembic/versions/__pycache__/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+!frontend/.env.example
+
+# Misc
+.DS_Store
+*.log
+.idea/
+.vscode/settings.json
+coverage/
+.coverage
+htmlcov/
